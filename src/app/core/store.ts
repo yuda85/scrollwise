@@ -2,7 +2,7 @@ import { Injectable, computed, signal } from '@angular/core';
 import { CARDS } from '../content/cards';
 import { PRESET_CREATORS } from '../content/presets';
 import { DEFAULT_PREFS, mergeBackup } from '../domain/backup';
-import { topicScores } from '../domain/feed';
+import { inLanguage, topicScores } from '../domain/feed';
 import { dueReviews, localDay, scheduleReview } from '../domain/review';
 import { AppData, Card, Clip, Creator, Feedback, Prefs, ShelfBook } from '../domain/types';
 import { readAll, write } from './db';
@@ -32,6 +32,8 @@ export class Store {
   readonly snapshot = this.data.asReadonly();
   readonly prefs = computed(() => this.data().prefs);
   readonly creators = computed(() => this.data().creators);
+  /** Creators in the language the reader chose for videos. */
+  readonly shownCreators = computed(() => inLanguage(this.creators(), this.prefs().videoLang));
   readonly clips = computed(() => this.data().clips);
   readonly saved = computed(() => this.data().saved);
   readonly shelf = computed(() => this.data().shelf);

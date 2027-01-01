@@ -35,6 +35,7 @@ export interface Creator {
   name: string;
   url: string;
   topics: Topic[];
+  /** `en` stands for any language other than Hebrew. */
   language: 'he' | 'en';
   about?: string;
   /** The creator's YouTube channel, also when they were added from Instagram or Facebook. Its Shorts fill the feed. */
@@ -65,7 +66,10 @@ export interface Review {
 }
 
 export interface Prefs {
+  /** Language of the interface. */
   lang: 'he' | 'en';
+  /** Whose videos to show: creators who speak Hebrew, or everyone. */
+  videoLang: 'he' | 'all';
   theme: 'dark' | 'light';
   textOnly: boolean;
   blockedTopics: Topic[];

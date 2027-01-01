@@ -8,7 +8,7 @@ const creator: Creator = {
 };
 const data = (over: Partial<AppData> = {}): AppData => ({
   creators: [], clips: [], saved: {}, shelf: [], feedback: {}, seen: {}, reviews: {},
-  prefs: { lang: 'he', theme: 'dark', textOnly: false, blockedTopics: [], topicWeights: {}, sound: true },
+  prefs: { lang: 'he', theme: 'dark', textOnly: false, blockedTopics: [], topicWeights: {}, sound: true, videoLang: 'he' },
   ...over,
 });
 const read = (value: unknown) => readBackup(JSON.stringify(value));
@@ -31,6 +31,10 @@ describe('backup', () => {
       saved: { ok: 1, bad: 'soon' }, feedback: { a: 'hacked' }, reviews: { a: { cardId: 'a', step: 1, due: 'later' } },
     } });
     expect(result).toMatchObject({ ok: true, skipped: 5, data: { creators: [creator], saved: { ok: 1 }, feedback: {}, reviews: {} } });
+  });
+
+  it('shows every language when an older file does not say which', () => {
+    expect(read({ app: 'scrollwise', version: 1, data: { prefs: { lang: 'he' } } })).toMatchObject({ data: { prefs: { videoLang: 'all' } } });
   });
 
   it('merges without losing anything already on the device', () => {

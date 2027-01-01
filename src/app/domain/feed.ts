@@ -1,4 +1,4 @@
-import { Card, Clip, Creator, Feedback, Topic } from './types';
+import { Card, Clip, Creator, Feedback, Prefs, Topic } from './types';
 
 export interface FeedInput {
   cards: Card[];
@@ -44,6 +44,10 @@ interface Candidate {
   score: number;
   lastShown?: number;
 }
+
+/** Creators whose videos the reader wants: everyone, or only those who speak Hebrew. */
+export const inLanguage = (creators: Creator[], videoLang: Prefs['videoLang']): Creator[] =>
+  videoLang === 'all' ? creators : creators.filter((c) => c.language === 'he');
 
 /** Points each topic earned from earlier feedback, capped so one topic cannot take over. */
 export function topicScores(
@@ -101,7 +105,11 @@ export class Feed {
   next(count: number): FeedItem[] {
     const batch: FeedItem[] = [];
     while (batch.length < count) {
-      const candidate = this.pickNew() ?? this.pickRepeat();
+      const spread = (c: Candidate) => this.creatorAllowed(c);
+      const apart = (c: Candidate) => !c.creatorId || c.creatorId !== this.emitted.at(-1)?.creatorId;
+      // With too few creators to keep them spread out, at least never show one twice in a row.
+      const candidate =
+        this.pickNew(spread) ?? this.pickRepeat(spread) ?? this.pickNew(apart) ?? this.pickRepeat(apart) ?? this.pickNew() ?? this.pickRepeat();
       if (!candidate) break;
       batch.push(this.emit(candidate));
     }
@@ -120,25 +128,23 @@ export class Feed {
     this.candidates.set(candidate.ref, { ...candidate, score, lastShown: seen[candidate.ref] });
   }
 
-  private pickNew(): Candidate | undefined {
+  private pickNew(allowed: (c: Candidate) => boolean = () => true): Candidate | undefined {
     const rank = (c: Candidate) => c.score - TURN_COST * (this.turns.get(c.creatorId ?? '') ?? 0);
     let best: Candidate | undefined;
     for (const c of this.candidates.values()) {
-      if (c.lastShown === undefined && this.creatorAllowed(c) && (!best || rank(c) > rank(best))) best = c;
+      if (c.lastShown === undefined && allowed(c) && (!best || rank(c) > rank(best))) best = c;
     }
     return best;
   }
 
-  private pickRepeat(): Candidate | undefined {
+  /** The item shown longest ago. The one on screen returns only when there is nothing else. */
+  private pickRepeat(allowed?: (c: Candidate) => boolean): Candidate | undefined {
     const pool = [...this.candidates.values()];
     const last = this.emitted.at(-1)?.ref;
-    const oldest = (list: Candidate[]) =>
-      list.reduce<Candidate | undefined>((a, b) => (!a || (b.lastShown ?? 0) < (a.lastShown ?? 0) ? b : a), undefined);
-    return (
-      oldest(pool.filter((c) => c.ref !== last && this.creatorAllowed(c))) ??
-      oldest(pool.filter((c) => c.ref !== last)) ??
-      pool[0]
-    );
+    const oldest = pool
+      .filter((c) => c.ref !== last && (!allowed || allowed(c)))
+      .reduce<Candidate | undefined>((a, b) => (!a || (b.lastShown ?? 0) < (a.lastShown ?? 0) ? b : a), undefined);
+    return oldest ?? (allowed ? undefined : pool[0]);
   }
 
   private creatorAllowed(candidate: Candidate): boolean {

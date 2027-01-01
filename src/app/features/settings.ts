@@ -5,12 +5,14 @@ import { Session } from '../core/session';
 import { Store } from '../core/store';
 import { BackupResult, readBackup, writeBackup } from '../domain/backup';
 import { Creator, Prefs, TOPICS, Topic } from '../domain/types';
+import { VideoLanguage } from '../ui/video-language';
 
 type Weight = 'off' | 'less' | 'normal' | 'more';
 const WEIGHTS: Record<Exclude<Weight, 'off'>, number> = { less: 0.5, normal: 1, more: 1.7 };
 
 @Component({
   selector: 'app-settings',
+  imports: [VideoLanguage],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="screen">
@@ -24,6 +26,7 @@ const WEIGHTS: Record<Exclude<Weight, 'off'>, number> = { less: 0.5, normal: 1, 
           <button lang="en" [attr.aria-pressed]="store.prefs().lang === 'en'" (click)="set({ lang: 'en' })">English</button>
         </div>
       </div>
+      <app-video-language />
       <div class="entry line"><span class="grow" id="theme">{{ t().theme }}</span>
         <div class="segmented" role="group" aria-labelledby="theme">
           <button [attr.aria-pressed]="store.prefs().theme === 'dark'" (click)="set({ theme: 'dark' })">{{ t().dark }}</button>

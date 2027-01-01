@@ -14,7 +14,7 @@ A personal learning feed for the moment you reach for your phone. Each swipe giv
 | Backend | None | The core needs no secrets and no shared state |
 | Firebase | Not in v1 | One user, one browser. JSON export/import covers moving data |
 | Hosting | GitHub Pages, published by `npm run deploy` | One command creates the repository and publishes; nothing deploys on push |
-| Language | Hebrew RTL by default; English toggle changes the interface only | Cards are Hebrew in v1 |
+| Language | Hebrew RTL by default; English toggle changes the interface only. A separate choice shows videos in Hebrew only or in every language | Cards are Hebrew in v1. Creators in other languages are hidden, not removed |
 | Launch content | 36 cards, 4 in each of 9 topics; 60 creators, 20 per platform | AI was added as a topic; self-help sits under habits |
 | Styling | SCSS with CSS custom properties and logical properties | One stylesheet serves RTL and LTR |
 | Storage | IndexedDB through `idb` | Small, typed, no extra runtime |

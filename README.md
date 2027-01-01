@@ -1,6 +1,6 @@
 # ScrollWise
 
-A personal, installable learning feed for the moment you reach for your phone. Swipe from one short video to the next, all from creators you chose. A side panel over the video holds an idea on the same topic, with its source. Hebrew, right to left, with an English interface option.
+A personal, installable learning feed for the moment you reach for your phone. Swipe from one short video to the next, all from creators you chose. A side panel over the video holds an idea on the same topic, with its source. Hebrew, right to left, with an English interface option, and a choice between Hebrew videos only and every language.
 
 There is no account, no server and no tracking. Everything you save stays in your browser.
 

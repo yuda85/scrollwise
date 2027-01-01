@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Feed, FeedInput, recommendCreators } from './feed';
+import { Feed, FeedInput, inLanguage, recommendCreators } from './feed';
 import { Card, Clip, Creator } from './types';
 
 const card = (id: string, over: Partial<Card> = {}): Card => ({
@@ -130,6 +130,28 @@ describe('Feed', () => {
     expect(later.filter((item) => item.creatorId === 'k0' || item.ref === clip('k1', 1).id)).toEqual([]);
   });
 
+  it('keeps alternating when only a few creators are left, and shows all their videos before repeating', () => {
+    const creators = range(3).map((i) => creator(`k${i}`));
+    const clips = creators.flatMap((k) => range(20).map((n) => clip(k.id, n)));
+    const items = new Feed(input({ creators, clips }), rng).next(60);
+    expect(items.some((i) => i.repeat)).toBe(false);
+    expect(items.filter((item, i) => i > 0 && item.creatorId === items[i - 1].creatorId)).toEqual([]);
+  });
+});
+
+describe('inLanguage', () => {
+  const creators = [creator('he', { language: 'he' }), creator('en')];
+
+  it('keeps only Hebrew creators, or everyone', () => {
+    expect(inLanguage(creators, 'he').map((c) => c.id)).toEqual(['he']);
+    expect(inLanguage(creators, 'all')).toEqual(creators);
+  });
+
+  it('leaves the videos of everyone else out of the feed', () => {
+    const clips = [clip('he', 1), clip('en', 1)];
+    const feed = new Feed(input({ creators: inLanguage(creators, 'he'), clips }), rng);
+    expect(new Set(feed.next(5).map((i) => i.creatorId))).toEqual(new Set(['he']));
+  });
 });
 
 describe('recommendCreators', () => {

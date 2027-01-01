@@ -34,7 +34,8 @@ export class Session {
     if (this.feed) return;
     this.offline = !navigator.onLine;
     const channels = this.channels();
-    const hasVideos = channels.length > 0 || this.store.clips().length > 0;
+    const shown = new Set(this.store.shownCreators().map((c) => c.id));
+    const hasVideos = channels.length > 0 || this.store.clips().some((c) => !c.creatorId || shown.has(c.creatorId));
     if (this.store.prefs().textOnly || this.offline || !hasVideos) this.begin(true);
     else void this.listVideos(channels);
   }
@@ -81,7 +82,8 @@ export class Session {
     const opening = textOnly ? undefined : this.opening;
     this.opening = undefined;
     if (opening) this.store.markSeen(opening.id);
-    const { creators, clips, seen, feedback, prefs } = this.store.snapshot();
+    const creators = this.store.shownCreators();
+    const { clips, seen, feedback, prefs } = this.store.snapshot();
     const { blockedTopics, topicWeights } = prefs;
     this.feed = new Feed({ cards: this.store.cards, clips, creators, seen, feedback, textOnly, blockedTopics, topicWeights });
     if (opening) {
@@ -109,7 +111,7 @@ export class Session {
 
   /** One creator per channel, since the same person may be followed on several platforms. */
   private channels(): Creator[] {
-    const active = this.store.creators().filter((c) => c.state === 'active' && c.channelId);
+    const active = this.store.shownCreators().filter((c) => c.state === 'active' && c.channelId);
     return [...new Map(active.map((c) => [c.channelId, c] as const).reverse()).values()];
   }
 

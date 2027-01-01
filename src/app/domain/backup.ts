@@ -7,6 +7,7 @@ const STATES: Creator['state'][] = ['active', 'paused', 'suggested', 'dismissed'
 
 export const DEFAULT_PREFS: Prefs = {
   lang: 'he',
+  videoLang: 'all',
   theme: 'dark',
   textOnly: false,
   blockedTopics: [],
@@ -125,6 +126,7 @@ function readPrefs(v: unknown): Prefs {
   const weights = isRecord(v['topicWeights']) ? v['topicWeights'] : {};
   return {
     lang: v['lang'] === 'en' ? 'en' : 'he',
+    videoLang: v['videoLang'] === 'he' ? 'he' : 'all',
     theme: v['theme'] === 'light' ? 'light' : 'dark',
     textOnly: v['textOnly'] === true,
     blockedTopics: topicsOf(v['blockedTopics']),

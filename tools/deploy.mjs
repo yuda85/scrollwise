@@ -41,6 +41,9 @@ if (!existsSync('.git')) {
   run('git', 'config', 'user.email', `${user.id}+${user.login}@users.noreply.github.com`);
 }
 
+const branch = read('git', 'branch', '--show-current');
+if (branch !== 'main') stop(`you are on the branch "${branch}", and the site is published from "main". Merge it into main first.`);
+
 run('git', 'add', '--all');
 const changed = read('git', 'diff', '--cached', '--name-only', '--diff-filter=d').split('\n').filter(Boolean);
 const leaking = changed.filter((file) => SECRETS.test(readFileSync(file, 'latin1')));

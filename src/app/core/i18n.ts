@@ -1,6 +1,6 @@
 import { Injectable, computed, inject } from '@angular/core';
 import { InvalidReason } from '../domain/links';
-import { CardKind, Feedback, Platform, Topic } from '../domain/types';
+import { CardKind, Creator, Feedback, Platform, Prefs, Topic } from '../domain/types';
 import { Reason } from '../domain/feed';
 import { Store } from './store';
 
@@ -42,7 +42,10 @@ const he = {
   savedTab: 'שמורים', shelfTab: 'מדף הספרים', reviewTab: 'חזרה יומית', search: 'חיפוש ברעיונות ובסרטונים', noResults: 'לא נמצאו תוצאות.',
   noSaved: 'כשתשמרו רעיון או סרטון הוא יחכה כאן.', noBooks: 'המדף ריק. אפשר להוסיף ספר מתוך רעיון שמבוסס על ספר.',
   noDue: 'אין שאלות להיום. שאלה חדשה תגיע יום אחרי ששומרים רעיון.', bookStates: { want: 'רוצה לקרוא', reading: 'בקריאה', read: 'קראתי' },
-  language: 'שפה', theme: 'מראה', dark: 'כהה', light: 'בהיר', textOnly: 'טקסט בלבד, בלי סרטונים', topicsTitle: 'כמה מכל נושא',
+  language: 'שפת האפליקציה', videoLang: 'סרטונים', videoLangs: { he: 'רק עברית', all: 'כל השפות' } satisfies Record<Prefs['videoLang'], string>,
+  speaks: 'שפת הסרטונים', languages: { he: 'עברית', en: 'שפה אחרת' } satisfies Record<Creator['language'], string>,
+  hiddenLanguage: 'כדי לראות את היוצר הזה בפיד, בחרו ״כל השפות״.',
+  theme: 'מראה', dark: 'כהה', light: 'בהיר', textOnly: 'טקסט בלבד, בלי סרטונים', topicsTitle: 'כמה מכל נושא',
   weights: { off: 'בלי', less: 'פחות', normal: 'רגיל', more: 'יותר' }, keyTitle: 'מפתח YouTube (לא חובה)',
   keyHelp: 'מאפשר לטעון את כל הסרטונים של ערוץ חדש מתוך קישור לסרטון אחד. נשמר רק במכשיר הזה ולא נכלל בייצוא.',
   keySave: 'שמירת המפתח', keySaved: 'נשמר.', backup: 'גיבוי', exportFile: 'ייצוא לקובץ', importFile: 'ייבוא מקובץ',
@@ -89,7 +92,10 @@ const en: Dictionary = {
   savedTab: 'Saved', shelfTab: 'Bookshelf', reviewTab: 'Daily review', search: 'Search ideas and videos', noResults: 'Nothing found.',
   noSaved: 'Ideas and videos you save will wait here.', noBooks: 'Your shelf is empty. Add a book from any idea that is based on one.',
   noDue: 'No questions today. A new one arrives the day after you save an idea.', bookStates: { want: 'Want to read', reading: 'Reading', read: 'Read' },
-  language: 'Language', theme: 'Appearance', dark: 'Dark', light: 'Light', textOnly: 'Text only, no videos', topicsTitle: 'How much of each topic',
+  language: 'App language', videoLang: 'Videos', videoLangs: { he: 'Hebrew only', all: 'All languages' },
+  speaks: 'Language of the videos', languages: { he: 'Hebrew', en: 'Other' },
+  hiddenLanguage: 'To see this creator in the feed, choose “All languages”.',
+  theme: 'Appearance', dark: 'Dark', light: 'Light', textOnly: 'Text only, no videos', topicsTitle: 'How much of each topic',
   weights: { off: 'None', less: 'Less', normal: 'Normal', more: 'More' }, keyTitle: 'YouTube key (optional)',
   keyHelp: 'Lets the app load every video of a new channel from a link to one video. Stays on this device and is never exported.',
   keySave: 'Save key', keySaved: 'Saved.', backup: 'Backup', exportFile: 'Export to file', importFile: 'Import from file',

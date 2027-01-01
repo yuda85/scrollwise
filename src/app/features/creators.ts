@@ -11,6 +11,7 @@ import { recommendCreators } from '../domain/feed';
 import { ParsedLink, parseLink } from '../domain/links';
 import { Clip, Creator, Platform, TOPICS, Topic } from '../domain/types';
 import { Embed } from '../ui/embed';
+import { VideoLanguage } from '../ui/video-language';
 
 type CreatorLink = Extract<ParsedLink, { kind: 'creator' }>;
 type ClipLink = Extract<ParsedLink, { kind: 'clip' }>;
@@ -22,13 +23,16 @@ interface Draft {
   /** Missing when the link does not say who made the video. The reader then types it. */
   handle?: string;
   topics: Topic[];
+  language: Creator['language'];
   short: boolean;
 }
 const PLATFORMS: Platform[] = ['youtube', 'instagram', 'facebook'];
+/** First guess, which the reader can change: Hebrew letters mean Hebrew. */
+const spoken = (text: string): Creator['language'] => (/[א-ת]/.test(text) ? 'he' : 'en');
 
 @Component({
   selector: 'app-creators',
-  imports: [Embed, RouterLink],
+  imports: [Embed, RouterLink, VideoLanguage],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="screen">
@@ -66,6 +70,14 @@ const PLATFORMS: Platform[] = ['youtube', 'instagram', 'facebook'];
               <button type="button" class="chip" [class.on]="d.topics.includes(topic)" [attr.aria-pressed]="d.topics.includes(topic)" (click)="toggle(topic)">{{ t().topics[topic] }}</button>
             }
           </div>
+          <div class="line"><span class="grow" id="speaks">{{ t().speaks }}</span>
+            <div class="segmented" role="group" aria-labelledby="speaks">
+              @for (l of languages; track l) {
+                <button type="button" [attr.aria-pressed]="d.language === l" (click)="edit({ language: l })">{{ t().languages[l] }}</button>
+              }
+            </div>
+          </div>
+          @if (hidden(d)) { <p class="note">{{ t().hiddenLanguage }}</p> }
           @if (d.link.kind === 'clip' && !d.link.knownShort) {
             <label class="check"><input type="checkbox" [checked]="d.short" (change)="edit({ short: $any($event.target).checked })" />{{ t().isShort }}</label>
           }
@@ -75,6 +87,8 @@ const PLATFORMS: Platform[] = ['youtube', 'instagram', 'facebook'];
           </div>
         </div>
       }
+
+      <app-video-language />
 
       @if (suggestions().length) {
         <h2>{{ t().suggestions }}</h2>
@@ -119,6 +133,7 @@ export class CreatorsPage {
   private readonly lookup = inject(Lookup);
   private readonly youtube = inject(YouTube);
   protected readonly topics = TOPICS;
+  protected readonly languages: Creator['language'][] = ['he', 'en'];
 
   /** Filled by the share target when another app shares a link to ScrollWise. */
   readonly shareUrl = input<string>(undefined, { alias: 'url' });
@@ -134,11 +149,11 @@ export class CreatorsPage {
   protected readonly draft = signal<Draft | null>(null);
   protected readonly query = signal('');
 
-  protected readonly suggestions = computed(() => recommendCreators(this.store.creators(), this.store.liked(), 6));
+  protected readonly suggestions = computed(() => recommendCreators(this.store.shownCreators(), this.store.liked(), 6));
   protected readonly groups = computed(() => {
     const q = this.query().trim().toLowerCase();
     const mine = this.store
-      .creators()
+      .shownCreators()
       .filter((c) => (c.state === 'active' || c.state === 'paused') && `${c.name} ${c.handle} ${c.about ?? ''}`.toLowerCase().includes(q));
     return PLATFORMS.map((platform) => ({ platform, list: mine.filter((c) => c.platform === platform) })).filter((g) => g.list.length);
   });
@@ -163,7 +178,7 @@ export class CreatorsPage {
     }
     if (link.kind === 'creator') {
       const known = this.known(link.platform, link.handle);
-      this.draft.set({ link, name: known?.name ?? link.handle, handle: link.handle, topics: known?.topics ?? [], short: true });
+      this.draft.set({ link, name: known?.name ?? link.handle, handle: link.handle, topics: known?.topics ?? [], language: known?.language ?? spoken(link.handle), short: true });
       return;
     }
     if (this.store.clips().some((c) => c.id === clipId(link.platform, link.mediaId))) {
@@ -177,7 +192,8 @@ export class CreatorsPage {
     const handle = link.handle ?? (page?.kind === 'creator' ? page.handle : undefined);
     const known = handle ? this.known(link.platform, handle) : undefined;
     const name = known?.name ?? found.creatorName ?? handle ?? '';
-    this.draft.set({ link, title: found.title, name, handle, topics: known?.topics ?? [], short: link.knownShort });
+    const language = known?.language ?? spoken(`${found.title ?? ''} ${name}`);
+    this.draft.set({ link, title: found.title, name, handle, topics: known?.topics ?? [], language, short: link.knownShort });
   }
 
   protected edit(change: Partial<Draft>): void {
@@ -186,6 +202,11 @@ export class CreatorsPage {
 
   protected toggle(topic: Topic): void {
     this.draft.update((d) => d && { ...d, topics: d.topics.includes(topic) ? d.topics.filter((x) => x !== topic) : [...d.topics, topic] });
+  }
+
+  /** True when the creator would be added but not shown, because only Hebrew is on. */
+  protected hidden(d: Draft): boolean {
+    return d.language !== 'he' && this.store.prefs().videoLang === 'he';
   }
 
   /** The creator's page, from the link itself or from the username the reader typed. */
@@ -201,7 +222,7 @@ export class CreatorsPage {
     const draft = this.draft();
     const page = draft && this.creatorLink(draft);
     const known = page && this.known(page.platform, page.handle);
-    if (known) this.edit({ topics: known.topics, name: known.name });
+    if (known) this.edit({ topics: known.topics, name: known.name, language: known.language });
   }
 
   protected preview(d: Draft): Clip {
@@ -218,10 +239,11 @@ export class CreatorsPage {
     const existing = this.known(page.platform, page.handle) ?? this.store.creators().find(sameChannel);
     const channelId = existing?.channelId ?? page.channelId ?? (await this.findChannel(page));
     const creator: Creator = {
-      ...(existing ?? { platform: page.platform, handle: page.handle, url: page.url, language: 'he', origin: 'link' }),
+      ...(existing ?? { platform: page.platform, handle: page.handle, url: page.url, origin: 'link' }),
       id: existing?.id ?? creatorId(page.platform, page.handle),
       name: d.name.trim() || existing?.name || page.handle,
       topics: d.topics,
+      language: d.language,
       state: 'active',
       ...(channelId ? { channelId } : {}),
     };
